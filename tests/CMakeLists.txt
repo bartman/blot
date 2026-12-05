@@ -42,7 +42,7 @@ target_compile_definitions(test_isolated PRIVATE
 # a failed write is exit code 1 (#40); color_*, no_color_env: --color,
 # --no-color and NO_COLOR, on stdout and stderr; interval*, one_frame: --interval and the
 # frames drawn (#44, #47)
-foreach(CLI_CASE help render regex repeat write_error
+foreach(CLI_CASE help render regex negative repeat write_error
         color_never no_color_env color_auto color_always color_bad
         stderr_no_color
         interval interval_bad one_frame)

@@ -35,10 +35,20 @@ protected:
 		return {value, ptr};
 	}
 
-	// advance to fist cluster of number digits
+	// advance to the first cluster of number digits: digits, '.', or a
+	// leading '-'/'+' followed by a digit or '.' (without the sign, -1.5
+	// was read as 1.5, and a series of negative values plotted as its
+	// absolute value)
 	static const char * __find_start(const char *text, const char *end) {
-		while (text < end && !(std::isdigit(*text) || *text == '.'))
+		while (text < end) {
+			if ((*text == '-' || *text == '+')
+			    && text + 1 < end
+			    && (std::isdigit(text[1]) || text[1] == '.'))
+				return text;
+			if (std::isdigit(*text) || *text == '.')
+				return text;
 			text ++;
+		}
 		return text;
 	}
 
