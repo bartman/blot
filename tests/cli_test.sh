@@ -104,6 +104,16 @@ regex)
 	expect 1 line --read "$tmp/data" --regex '('
 	grep -q -i -E 'regex|regular expression|parenthes' "$tmp/out" || fail "no message about the regex"
 	;;
+negative)
+	# a '-' in front of a number is its sign, not a character to skip:
+	# -5.5 read as 5.5 plotted a series of negative values as its
+	# absolute value
+	printf '0,-5.5\n1,-2.75\n2,0\n3,2.75\n4,5.5\n' > "$tmp/neg"
+	plot 0 --ascii line --read "$tmp/neg" -p 1,2
+	# a negative Y tick label, so the sign survived the parse (with the
+	# sign dropped, no number in the plot is negative)
+	grep -q -E -- '-[0-9]+\.[0-9]+ \*' "$tmp/out" || fail "no negative number in the plot: the sign was dropped"
+	;;
 repeat)
 	# the same plot, rendered many times to a file and through a pipe, is
 	# complete and the same every time, in any locale (#40).  In the C
