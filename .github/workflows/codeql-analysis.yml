@@ -64,6 +64,7 @@ jobs:
     #    uses a compiled language
 
     - run: |
+        sudo apt update
         ./dependencies.sh --ci-only
         make
     #   make bootstrap
