@@ -25,12 +25,17 @@
 
                 devShells.default = pkgs.mkShell {
                     name = "blot-dev";
+                    # tools; the libraries go in buildInputs so the
+                    # pkg-config and cmake setup hooks find them
                     packages = with pkgs; [
                         cmake ninja pkg-config gnumake
                             gcc clang clang-tools
-                            libgit2 gtest git python3
+                            git python3
                     ];
-                    PKG_CONFIG_PATH = "${pkgs.libgit2}/lib/pkgconfig";
+                    # see ci/common.packages for what needs what
+                    buildInputs = with pkgs; [
+                        glib gtest spdlog fmt
+                    ];
                     shellHook = ''
                         echo "blot dev shell ready"
                         echo "  build:  make"

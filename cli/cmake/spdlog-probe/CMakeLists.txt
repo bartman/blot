@@ -5,8 +5,15 @@
 CMAKE_MINIMUM_REQUIRED(VERSION 3.10)
 PROJECT(blot_spdlog_probe LANGUAGES CXX)
 
-find_package(spdlog REQUIRED)
+# not REQUIRED: a configure error here is fatal to the parent build, a
+# compile error is just "no"
+find_package(spdlog QUIET)
 
-# compile only: the failure being probed is in the headers
-ADD_LIBRARY(probe STATIC probe.cpp)
-TARGET_LINK_LIBRARIES(probe PRIVATE spdlog::spdlog)
+IF (spdlog_FOUND)
+    # compile only: the failure being probed is in the headers
+    ADD_LIBRARY(probe STATIC probe.cpp)
+    TARGET_LINK_LIBRARIES(probe PRIVATE spdlog::spdlog)
+ELSE()
+    FILE(WRITE ${CMAKE_CURRENT_BINARY_DIR}/no-spdlog.cpp "#error spdlog not found\n")
+    ADD_LIBRARY(probe STATIC ${CMAKE_CURRENT_BINARY_DIR}/no-spdlog.cpp)
+ENDIF()
