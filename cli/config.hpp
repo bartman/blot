@@ -101,6 +101,7 @@ protected:
 	bool m_clear{};
 	bool m_using_input_interval{};
 	bool m_show_timing{};
+	bool m_csv{};
 
 	void set_color_mode(const std::string &txt);
 
@@ -126,6 +127,7 @@ public:
 	bool using_input_interval() const { return m_using_input_interval; }
 	double display_interval() const { return m_display_interval; }
 	bool show_timing() const { return m_show_timing; }
+	bool csv() const { return m_csv; }
 	/* colour escapes in the plot: --color, NO_COLOR and whether stdout
 	 * is a terminal decide (#44) */
 	bool color() const { return m_color; }

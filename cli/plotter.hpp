@@ -126,6 +126,7 @@ protected:
 	struct Data {
 		Storage<X> m_xs;
 		Storage<Y> m_ys;
+		std::string m_label;
 	};
 	std::vector<Data> m_data;
 	size_t m_count{};
@@ -162,6 +163,10 @@ public:
 		}
 	}
 
+	void set_label(size_t layer, const std::string &label) {
+		m_data[layer].m_label = label;
+	}
+
 	bool have_data() const { return m_count > 0; }
 
 	void plot() {
@@ -187,7 +192,7 @@ public:
 			const auto &input = m_config.input(i);
 
 			fig.plot(input.plot_type(), data.m_xs.span(), data.m_ys.span(),
-				input.plot_color(), input.details());
+				input.plot_color(), data.m_label.empty() ? input.details() : data.m_label.c_str());
 		}
 
 		double t_add = timing ? blot_double_time() : 0;

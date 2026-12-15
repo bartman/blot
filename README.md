@@ -66,7 +66,7 @@ See the online help for a full list of features...
 ```sh
 SYNOPSIS
     blot [-h] [-V]
-    blot [-v] [--debug] [--timing] [-i <sec>] [--color= <when>]...
+    blot [-v] [--debug] [--timing] [--csv] [-i <sec>] [--color= <when>]...
          [--no-color]... [-A|-U|-B] ((scatter|line|bar) ([-R <file>] | [-F
          <file>] | [-P <file>] | [-X <cmd>] | [-W <cmd>]) [-p
          <y-pos|x-pos,y-pos>] [-r <regex>] [-l <count>] [-c <color>] [-i
@@ -80,6 +80,7 @@ OPTIONS
         -v, --verbose           Enable verbose output
         --debug                 Enable debug output
         --timing                Show timing statitiscs
+        --csv                   Read a CSV header and use column names in the legend
         -i, --interval <sec>    Display interval in seconds while the input
                                 lasts (default 1)
 
@@ -138,7 +139,8 @@ First, pick a plotting mode, there are 3 choices: `scatter`, `line`, and `bar`.
 Multiple plots can be overlayed.
 
 Each plot needs to get data from a file or process, and there are 5 options:
-- `--read <file>` reads one record per line until EOF. Use `--read -` to read `/dev/stdin`, e.g. `seq 10 | blot line --read -`. Layers using the same `--read` path share one read of each line, but each layer applies its own `--position` or `--regex`. For example: `printf '1,5,9\n2,6,7\n' | blot line --read - -p 1,2 line --read - -p 1,3`.
+- `--csv` uses the first row of each input as a header and names each layer after its Y column. `-p` counts numeric fields, not all CSV fields: the first data row establishes the positions by excluding text fields. Empty fields keep their positions and skip the point in any layer that uses them. Quoted commas and escaped quotes are supported; each record must fit on one line. Use `-p`, not `--regex`, with this mode.
+- `--read <file>` reads one record per line until EOF. Use `--read -` to read `/dev/stdin`, e.g. `seq 10 | blot line --read -`. Layers using the same `--read` path share one read of each line, but each layer applies its own `--position` or `--regex`. For example: `printf 'time,low,high\n1,5,9\n2,6,7\n' | blot --csv line --read - -p 1,2 line --read - -p 1,3`.
 - `--follow <file>` to read lines data from a file, but wait for more data (`Ctrl-C` to stop).
 - `--poll <file>` to poll a file (like `/sys` or `/proc` files), at some interval, and plot the results.
 - `--exec <cmd>` to run a program that will give us data to plot on successive lines.

@@ -135,6 +135,26 @@ shared_read)
 		cmp -s "$tmp/expected" "$tmp/actual" || fail "shared stdin plot differs"
 	done
 	;;
+csv)
+	# Header labels, quoted commas and escaped quotes, CRLF, numeric-looking
+	# text, and a missing measurement that must not shift another layer.
+	printf 'date,exercise,"best, ""weight""",onerm\r\n1,"squat 4, #tag",5,21\r\n2,"squat 4, #tag",,19\r\n3,"squat 4, #tag",9,17\r\n' \
+		| COLUMNS=80 LINES=20 "$blot" --csv --no-color --braille \
+		line --read - -p 1,2 line --read - -p 1,3 > "$tmp/out" 2> "$tmp/err" \
+		|| fail "CSV pipeline failed"
+	test ! -s "$tmp/err" || fail "stderr is not empty"
+	grep -Fxq '◘  best, "weight"' "$tmp/out" || fail "missing best-weight legend"
+	grep -Fxq '◘  onerm' "$tmp/out" || fail "missing onerm legend"
+	sed '/^◘ /d' "$tmp/out" > "$tmp/actual"
+	printf '1 5\n3 9\n' > "$tmp/weight"
+	printf '1 21\n2 19\n3 17\n' > "$tmp/onerm"
+	COLUMNS=80 LINES=20 "$blot" --no-color --braille \
+		line --read "$tmp/weight" -p 1,2 line --read "$tmp/onerm" -p 1,2 \
+		> "$tmp/out" 2> "$tmp/err" || fail "reference plot failed"
+	test ! -s "$tmp/err" || fail "stderr is not empty"
+	sed '/^◘ /d' "$tmp/out" > "$tmp/expected"
+	cmp -s "$tmp/expected" "$tmp/actual" || fail "CSV and reference plots differ"
+	;;
 regex)
 	# std::regex_error from a bad --regex, a std::exception
 	expect 1 line --read "$tmp/data" --regex '('

@@ -36,6 +36,7 @@ Config::Config(int argc, char *argv[])
 			spdlog::set_level(spdlog::level::trace);
 		}).doc("Enable debug output"),
 		clipp::option("--timing").set(m_show_timing).doc("Show timing statitiscs"),
+		clipp::option("--csv").set(m_csv).doc("Read a CSV header and use column names in the legend"),
 		(clipp::option("-i", "--interval") & clipp::value("sec")
 			.call([&](const char *txt) {
 				m_display_interval = parse_seconds("display interval", txt);

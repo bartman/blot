@@ -8,6 +8,7 @@
 #include <unordered_map>
 
 #include "config.hpp"
+#include "csv.hpp"
 #include "reader.hpp"
 #include "plotter.hpp"
 
@@ -24,6 +25,7 @@ static void sighandler(int sig)
 struct ReadSource {
 	std::unique_ptr<Reader> reader;
 	std::vector<size_t> layers;
+	std::optional<CsvSource> csv;
 };
 
 static int run(int argc, char *argv[]);
@@ -89,6 +91,9 @@ static int run(int argc, char *argv[])
 			   input.plot_color(),
 			   input.interval());
 
+		if (config.csv() && !input.extract().positions())
+			throw std::runtime_error("--csv requires numeric positions, not --regex");
+
 		// Only finite --read inputs share a reader. Each line is sent to
 		// every layer before advancing, including when the input is a pipe.
 		if (input.source() == Input::READ) {
@@ -98,7 +103,9 @@ static int run(int argc, char *argv[])
 				continue;
 			}
 		}
-		sources.push_back({Reader::from(input), {i}});
+		sources.push_back({Reader::from(input), {i}, std::nullopt});
+		if (config.csv())
+			sources.back().csv.emplace();
 	}
 
 	Plotter<double,double> plotter(config);
@@ -110,7 +117,7 @@ static int run(int argc, char *argv[])
 
 	while(keep_going()) {
 
-		for (const auto &source : sources) {
+		for (auto &source : sources) {
 			if (signaled)
 				return 1;
 
@@ -123,6 +130,22 @@ static int run(int argc, char *argv[])
 
 			spdlog::trace("{}:{}: {}", config.input(source.layers.front()).details(),
 				line->number, line->text);
+
+			if (source.csv) {
+				if (const auto row = source.csv->read(line->text)) {
+					for (const auto i : source.layers) {
+						const auto [x_pos, y_pos] = config.input(i).extract().positions().value();
+						if (line->number == 2)
+							plotter.set_label(i, source.csv->label(y_pos));
+						const auto x = x_pos ? source.csv->value(*row, x_pos)
+							: std::optional<double>{static_cast<double>(line->number - 1)};
+						const auto y = source.csv->value(*row, y_pos);
+						if (x && y)
+							plotter.add(i, *x, *y);
+					}
+				}
+				continue;
+			}
 
 			for (const auto i : source.layers) {
 				const auto &input = config.input(i);

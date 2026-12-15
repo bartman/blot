@@ -177,6 +177,15 @@ protected:
 
 
 public:
+	// X = 0 uses the record number. A regex has no fixed column positions.
+	std::optional<std::pair<unsigned, unsigned>> positions() const {
+		if (const auto xy = std::get_if<std::pair<unsigned, unsigned>>(&m_var))
+			return *xy;
+		if (const auto y = std::get_if<unsigned>(&m_var))
+			return std::pair{0u, *y ? *y : 1u};
+		return std::nullopt;
+	}
+
 	void set(const auto &thing) {
 		m_var = thing;
 	}
