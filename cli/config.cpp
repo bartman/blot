@@ -93,7 +93,7 @@ Config::Config(int argc, char *argv[])
 
 					(clipp::option("-R", "--read") & clipp::value("file")
 						.call([&](const char *f) { m_inputs.back().set_source(Input::READ, f); }))
-						.doc("Read file to the end, each line is a record"),
+						.doc("Read file to EOF (use - for stdin), one record per line"),
 					(clipp::option("-F", "--follow") & clipp::value("file")
 						.call([&](const char *f) { m_inputs.back().set_source(Input::FOLLOW, f); }))
 						.doc("Read file waiting for more, each line is a record"),
@@ -293,7 +293,7 @@ void Input::set_source (Input::Source source, const std::string &details)
 		std::exit(1);
 	}
 	m_source = source;
-	m_details = details;
+	m_details = (source == READ && details == "-") ? "/dev/stdin" : details;
 }
 
 void Input::set_position (const std::string &txt)

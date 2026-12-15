@@ -100,7 +100,7 @@ OPTIONS
         bar                     Add a bar plot
 
     Plot data source:
-        -R, --read <file>       Read file to the end, each line is a record
+        -R, --read <file>       Read file to EOF (use - for stdin), one record per line
         -F, --follow <file>     Read file waiting for more, each line is a record
         -P, --poll <file>       Read file at interval, each read is one record
         -X, --exec <cmd>        Run command, each line is a record
@@ -138,7 +138,7 @@ First, pick a plotting mode, there are 3 choices: `scatter`, `line`, and `bar`.
 Multiple plots can be overlayed.
 
 Each plot needs to get data from a file or process, and there are 5 options:
-- `--read <file>` to read lines data from a file, stop at the end.
+- `--read <file>` reads one record per line until EOF. Use `--read -` to read `/dev/stdin`, e.g. `seq 10 | blot line --read -`.
 - `--follow <file>` to read lines data from a file, but wait for more data (`Ctrl-C` to stop).
 - `--poll <file>` to poll a file (like `/sys` or `/proc` files), at some interval, and plot the results.
 - `--exec <cmd>` to run a program that will give us data to plot on successive lines.

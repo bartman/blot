@@ -99,6 +99,17 @@ render)
 		|| fail "exit code $? with COLUMNS=60 LINES=20"
 	no_sanity
 	;;
+stdin)
+	plot 0 --no-color --ascii line --read "$tmp/data"
+	cp "$tmp/out" "$tmp/file-plot"
+	COLUMNS=40 LINES=12 "$blot" --no-color --ascii line --read - \
+		< "$tmp/data" > "$tmp/out" 2> "$tmp/err" || fail "--read - failed"
+	test ! -s "$tmp/err" || fail "stderr is not empty"
+	# The legend names the input path; the plot itself should match.
+	sed '/^◘ /d' "$tmp/file-plot" > "$tmp/expected"
+	sed '/^◘ /d' "$tmp/out" > "$tmp/actual"
+	cmp -s "$tmp/expected" "$tmp/actual" || fail "stdin and file plots differ"
+	;;
 regex)
 	# std::regex_error from a bad --regex, a std::exception
 	expect 1 line --read "$tmp/data" --regex '('
