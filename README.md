@@ -138,7 +138,7 @@ First, pick a plotting mode, there are 3 choices: `scatter`, `line`, and `bar`.
 Multiple plots can be overlayed.
 
 Each plot needs to get data from a file or process, and there are 5 options:
-- `--read <file>` reads one record per line until EOF. Use `--read -` to read `/dev/stdin`, e.g. `seq 10 | blot line --read -`.
+- `--read <file>` reads one record per line until EOF. Use `--read -` to read `/dev/stdin`, e.g. `seq 10 | blot line --read -`. Layers using the same `--read` path share one read of each line, but each layer applies its own `--position` or `--regex`. For example: `printf '1,5,9\n2,6,7\n' | blot line --read - -p 1,2 line --read - -p 1,3`.
 - `--follow <file>` to read lines data from a file, but wait for more data (`Ctrl-C` to stop).
 - `--poll <file>` to poll a file (like `/sys` or `/proc` files), at some interval, and plot the results.
 - `--exec <cmd>` to run a program that will give us data to plot on successive lines.

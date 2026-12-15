@@ -110,6 +110,31 @@ stdin)
 	sed '/^◘ /d' "$tmp/out" > "$tmp/actual"
 	cmp -s "$tmp/expected" "$tmp/actual" || fail "stdin and file plots differ"
 	;;
+shared_read)
+	printf '1,5,21\n2,6,19\n3,9,17\n4,7,14\n' > "$tmp/shared"
+	cp "$tmp/shared" "$tmp/copy"
+	# Separate files give a reference plot with independently parsed layers.
+	plot 0 --no-color --ascii line --read "$tmp/shared" -p 1,2 line --read "$tmp/copy" -p 1,3
+	sed '/^◘ /d' "$tmp/out" > "$tmp/expected"
+
+	# A regular file should be read exactly once, not reopened for each layer.
+	COLUMNS=40 LINES=12 "$blot" --verbose --no-color --ascii \
+		line --read "$tmp/shared" -p 1,2 line --read "$tmp/shared" -p 1,3 \
+		> "$tmp/out" 2> "$tmp/err" || fail "shared file read failed"
+	test "$(grep -Fc "$tmp/shared:1: 1,5,21" "$tmp/err")" -eq 1 || fail "file was not read once"
+	sed '/^◘ /d' "$tmp/out" > "$tmp/actual"
+	cmp -s "$tmp/expected" "$tmp/actual" || fail "shared file plot differs"
+
+	# A real pipe cannot be reopened to replay bytes already consumed.
+	for second in - /dev/stdin; do
+		cat "$tmp/shared" | COLUMNS=40 LINES=12 "$blot" --no-color --ascii \
+			line --read - -p 1,2 line --read "$second" -p 1,3 \
+			> "$tmp/out" 2> "$tmp/err" || fail "shared stdin read failed"
+		test ! -s "$tmp/err" || fail "stderr is not empty"
+		sed '/^◘ /d' "$tmp/out" > "$tmp/actual"
+		cmp -s "$tmp/expected" "$tmp/actual" || fail "shared stdin plot differs"
+	done
+	;;
 regex)
 	# std::regex_error from a bad --regex, a std::exception
 	expect 1 line --read "$tmp/data" --regex '('

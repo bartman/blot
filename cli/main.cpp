@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <cstring>
 #include <cerrno>
+#include <unordered_map>
 
 #include "config.hpp"
 #include "reader.hpp"
@@ -19,6 +20,11 @@ static void sighandler(int sig)
 {
 	signaled = true;
 }
+
+struct ReadSource {
+	std::unique_ptr<Reader> reader;
+	std::vector<size_t> layers;
+};
 
 static int run(int argc, char *argv[]);
 
@@ -61,15 +67,16 @@ static int run(int argc, char *argv[])
 
 	spdlog::debug("output_type = {}", config.output_type_name());
 
-	std::vector<std::unique_ptr<Reader>> readers;
+	std::vector<ReadSource> sources;
+	std::unordered_map<std::string, size_t> read_paths;
 
 	signal(SIGINT, sighandler);
 
 	auto keep_going = [&]{
 		return !signaled
-			&& std::any_of(readers.begin(), readers.end(),
-				[](auto &reader)->bool {
-					return *reader;
+			&& std::any_of(sources.begin(), sources.end(),
+				[](const auto &source)->bool {
+					return *source.reader;
 				});
 	};
 
@@ -82,7 +89,16 @@ static int run(int argc, char *argv[])
 			   input.plot_color(),
 			   input.interval());
 
-		readers.push_back(Reader::from(input));
+		// Only finite --read inputs share a reader. Each line is sent to
+		// every layer before advancing, including when the input is a pipe.
+		if (input.source() == Input::READ) {
+			const auto [entry, inserted] = read_paths.try_emplace(input.details(), sources.size());
+			if (!inserted) {
+				sources[entry->second].layers.push_back(i);
+				continue;
+			}
+		}
+		sources.push_back({Reader::from(input), {i}});
 	}
 
 	Plotter<double,double> plotter(config);
@@ -94,29 +110,31 @@ static int run(int argc, char *argv[])
 
 	while(keep_going()) {
 
-		for (size_t i=0; i<readers.size(); i++) {
+		for (const auto &source : sources) {
 			if (signaled)
 				return 1;
 
-			const auto &input = config.input(i);
-			auto &reader = readers[i];
-			if (reader->idle())
+			if (source.reader->idle())
 				continue;
 
-			auto line = reader->line();
+			const auto line = source.reader->line();
 			if (!line.has_value())
 				continue;
 
-			spdlog::trace("{}:{}: {}", input.details(), line->number, line->text);
+			spdlog::trace("{}:{}: {}", config.input(source.layers.front()).details(),
+				line->number, line->text);
 
-			auto result = input.extract().parse<double,double>(line->number,
-						 line->text.data());
-			if (result.has_value()) {
-				plotter.add(i, result->x, result->y);
-			} else {
-				spdlog::error("failed to parse value from source {} line {} '{}'",
-					i, line->number, line->text);
-				std::exit(1);
+			for (const auto i : source.layers) {
+				const auto &input = config.input(i);
+				const auto result = input.extract().parse<double,double>(line->number,
+					line->text.data());
+				if (result.has_value()) {
+					plotter.add(i, result->x, result->y);
+				} else {
+					spdlog::error("failed to parse value from source {} line {} '{}'",
+						i, line->number, line->text);
+					std::exit(1);
+				}
 			}
 		}
 
@@ -137,10 +155,8 @@ static int run(int argc, char *argv[])
 		/* wait for the next time we have data */
 
 		double max_idle = 0;
-		for (size_t i=0; i<readers.size(); i++) {
-			const auto &reader = readers[i];
-			double reader_idle = reader->idle();
-			max_idle = i ? std::max(max_idle, reader_idle) : reader_idle;
+		for (const auto &source : sources) {
+			max_idle = std::max(max_idle, source.reader->idle());
 		}
 
 		if (max_idle > 0) {
